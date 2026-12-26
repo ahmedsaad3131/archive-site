@@ -408,9 +408,14 @@ html[data-theme="dark"] .mchip{background:rgba(255,255,255,.07)}
     if(hi<0||hi>=TOTAL-1) return Promise.resolve();
     return insert(hi+1,false).then(loadAllNext);
   }
+  function resetTo(i){
+    chat.innerHTML='';
+    lo=i; hi=i;
+    return insert(i,false);
+  }
   var tf=document.getElementById('tofirst'), tb=document.getElementById('tobot');
-  if(tf) tf.addEventListener('click',function(){ loadAllPrev().then(function(){ chat.scrollTop=0; }); });
-  if(tb) tb.addEventListener('click',function(){ loadAllNext().then(function(){ chat.scrollTo({top:chat.scrollHeight}); }); });
+  if(tf) tf.addEventListener('click',function(){ pinned=false; resetTo(0).then(function(){ chat.scrollTop=0; }); });
+  if(tb) tb.addEventListener('click',function(){ pinned=false; resetTo(TOTAL-1).then(function(){ chat.scrollTop=chat.scrollHeight; }); });
 
   /* ---- date jump ---- */
   function idxForDate(d){
@@ -451,8 +456,9 @@ html[data-theme="dark"] .mchip{background:rgba(255,255,255,.07)}
     if(!dp.value) return;
     var dl=document.getElementById('daylabel');
     var p=dp.value.split('-'); if(dl) dl.textContent=p[2]+'/'+p[1]+'/'+p[0];
-    var want=dp.value;
-    loadUntil(idxForDate(want)).then(function(){
+    var want=dp.value, idx=idxForDate(want);
+    var ready=(idx>=lo && idx<=hi)?Promise.resolve():resetTo(idx);
+    ready.then(function(){
       var chip=chat.querySelector('.chip[data-date="'+want+'"]');
       if(!chip){
         var chips=[].slice.call(chat.querySelectorAll('.chip[data-date]'));
