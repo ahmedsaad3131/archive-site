@@ -324,28 +324,30 @@ html[data-theme="dark"] .mchip{background:rgba(255,255,255,.07)}
       var tmp=document.createElement('div'); tmp.innerHTML=t;
       var frag=document.createDocumentFragment();
       while(tmp.firstChild) frag.appendChild(tmp.firstChild);
-      var beforeH=chat.scrollHeight, prevTop=chat.scrollTop;
-      var done=false;
-      function commit(){
-        if(done) return; done=true;
-        try{
-          if(atTop){
-            chat.insertBefore(frag,chat.firstChild);
-            var added=chat.scrollHeight-beforeH;
-            chat.scrollTop=prevTop+added;
-            DBG.last={prevTop:prevTop,added:added,now:chat.scrollTop};
-          } else {
-            chat.appendChild(frag);
-          }
-          if(lo<0||i<lo) lo=i;
-          if(hi<0||i>hi) hi=i;
-          scan(chat);
-        } catch(err){ DBG.errs=(DBG.errs||0)+1; }
-        finally { setBusy(false); }
-      }
-      requestAnimationFrame(commit);
-      setTimeout(commit,60);
-    }).catch(function(e){ setBusy(false); });
+      return new Promise(function(resolve){
+        var done=false;
+        function commit(){
+          if(done) return; done=true;
+          try{
+            var beforeH=chat.scrollHeight, prevTop=chat.scrollTop;
+            if(atTop){
+              chat.insertBefore(frag,chat.firstChild);
+              var added=chat.scrollHeight-beforeH;
+              chat.scrollTop=prevTop+added;
+              DBG.last={prevTop:prevTop,added:added,now:chat.scrollTop};
+            } else {
+              chat.appendChild(frag);
+            }
+            if(lo<0||i<lo) lo=i;
+            if(hi<0||i>hi) hi=i;
+            scan(chat);
+          } catch(err){ DBG.errs=(DBG.errs||0)+1; }
+          finally { setBusy(false); resolve(); }
+        }
+        requestAnimationFrame(commit);
+        setTimeout(commit,60);
+      });
+    }).catch(function(){ setBusy(false); });
   }
 
   /* ---- lazy media ---- */
@@ -430,19 +432,21 @@ html[data-theme="dark"] .mchip{background:rgba(255,255,255,.07)}
       var frag=document.createDocumentFragment();
       while(tmp.firstChild) frag.appendChild(tmp.firstChild);
       var beforeH=chat.scrollHeight, prevTop=chat.scrollTop;
-      var done=false;
-      function commit(){
-        if(done) return; done=true;
-        try{
-          if(atTop){ chat.insertBefore(frag,chat.firstChild); chat.scrollTop=prevTop+(chat.scrollHeight-beforeH); }
-          else chat.appendChild(frag);
-          if(lo<0||from<lo) lo=from;
-          if(hi<0||to>hi) hi=to;
-          scan(chat);
-        } catch(e){}
-        finally{ setBusy(false); }
-      }
-      requestAnimationFrame(commit); setTimeout(commit,60);
+      return new Promise(function(resolve){
+        var done=false;
+        function commit(){
+          if(done) return; done=true;
+          try{
+            if(atTop){ chat.insertBefore(frag,chat.firstChild); chat.scrollTop=prevTop+(chat.scrollHeight-beforeH); }
+            else chat.appendChild(frag);
+            if(lo<0||from<lo) lo=from;
+            if(hi<0||to>hi) hi=to;
+            scan(chat);
+          } catch(e){}
+          finally{ setBusy(false); resolve(); }
+        }
+        requestAnimationFrame(commit); setTimeout(commit,60);
+      });
     }).catch(function(){ setBusy(false); });
   }
   function loadUntil(i){
@@ -470,16 +474,20 @@ html[data-theme="dark"] .mchip{background:rgba(255,255,255,.07)}
         var chips=[].slice.call(chat.querySelectorAll('.chip[data-date]'));
         chip=chips.filter(function(c){return c.getAttribute('data-date')>=want;})[0]||chips[chips.length-1];
       }
+      DBG.jump=[];
       function place(){
         if(!chip) return;
-        var top=chip.getBoundingClientRect().top-chat.getBoundingClientRect().top+chat.scrollTop-90;
+        var cy=chip.getBoundingClientRect().top-chat.getBoundingClientRect().top;
+        var top=cy+chat.scrollTop-90;
         chat.scrollTop=Math.max(0,top);
+        DBG.jump.push({cy:Math.round(cy),top:Math.round(top),max:chat.scrollHeight-chat.clientHeight,st:Math.round(chat.scrollTop),detached:!chip.isConnected});
       }
       place();
       return new Promise(function(res){
         requestAnimationFrame(function(){ requestAnimationFrame(function(){
           place();
-          setTimeout(function(){ place(); jumping=false; res(chip); }, 400);
+          [150,400,900,1600,2600].forEach(function(ms){ setTimeout(place,ms); });
+          setTimeout(function(){ jumping=false; place(); res(chip); }, 2800);
         });});
       });
     });
