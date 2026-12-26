@@ -458,7 +458,7 @@ html[data-theme="dark"] .mchip{background:rgba(255,255,255,.07)}
   var dp=document.getElementById('daypick');
   function jumpToDate(want){
     var idx=idxForDate(want);
-    jumping=true;
+    jumping=true; pinned=false;
     var p=(idx>=lo && idx<=hi)?Promise.resolve():resetTo(idx);
     return p.then(function(){
       var tries=0;
@@ -639,7 +639,7 @@ html[data-theme="dark"] .mchip{background:rgba(255,255,255,.07)}
       if(chat.scrollHeight-chat.scrollTop-chat.clientHeight<600 && lo>0) insert(lo-1,true).then(pin);
     });
   }
-  window.__dbg={get scrolls(){return DBG.scrolls;},get inserts(){return DBG.inserts;},get pinned(){return pinned;},get lo(){return lo;},get hi(){return hi;},get busy(){return busy;},get total(){return TOTAL;},
+  window.__dbg={get jump(){return DBG.jump;},get scrolls(){return DBG.scrolls;},get inserts(){return DBG.inserts;},get pinned(){return pinned;},get lo(){return lo;},get hi(){return hi;},get busy(){return busy;},get total(){return TOTAL;},
     loadPrev:function(){return insert(lo-1,true);}};
   boot();
 })();
